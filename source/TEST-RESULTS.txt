@@ -1,0 +1,21 @@
+Slate 0.1.1 — Windows validation, 2026-12-29
+Environment: Windows, Python 3.15.3, Tk 9.0
+
+python -m unittest discover -s tests -v
+Ran 18 tests in 4.343s — OK
+
+Coverage:
+- Existing 14 game, metrics, authentication, browser allowlist and layout checks.
+- Independent preview ports and per-session tokens, with live Windows metrics.
+- Preview monitoring endpoint rejects remote browser requests.
+- Native browser success and failure reporting (browser mocked).
+- Native browser exceptions reach the UI worker mailbox (browser mocked).
+
+Real Tk smoke check: PASS
+Home, Settings, Arcade, Monitor, Courier and Pulse rendered using real Tk.
+Live Windows monitoring data reached the UI through its asynchronous queue.
+No Tk callback errors were reported. Test window and server closed cleanly.
+
+Preview-Slate.cmd: launched; Slate | Touch console window detected.
+External website login/playback and actual browser launch were not tested.
+QEMU/Alpine boot, guest networking and physical iPad hardware remain untested.

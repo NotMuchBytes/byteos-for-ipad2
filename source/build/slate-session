@@ -1,0 +1,2 @@
+#!/bin/sh
+exec su -s /bin/sh slate -c 'exec env DISPLAY=:0 XAUTHORITY=/run/slate/Xauthority HOME=/home/slate SLATE_VM=1 SLATE_READY_FILE=/run/slate/ready.json /usr/local/bin/slate-desktop'

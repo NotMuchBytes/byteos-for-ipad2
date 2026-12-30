@@ -1,0 +1,36 @@
+#!/sbin/openrc-run
+description="Slate touchscreen console"
+export XAUTHORITY=/run/slate/Xauthority
+supervisor="supervise-daemon"
+command="/usr/bin/xinit"
+command_args="/usr/local/bin/slate-session -- /usr/bin/Xorg :0 vt7 -nolisten tcp -auth /run/slate/Xauthority"
+pidfile="/run/slate.pid"
+respawn_delay=2
+respawn_max=3
+respawn_period=60
+output_log="/var/log/slate-session.log"
+error_log="/var/log/slate-session.log"
+depend() {
+    need localmount
+    after udev-trigger slate-memory
+}
+start_pre() {
+    checkpath --directory --owner slate:slate --mode 0750 /run/slate
+    touch /run/slate/Xauthority
+    chown slate:slate /run/slate/Xauthority
+    chmod 600 /run/slate/Xauthority
+    cookie=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
+    xauth -f /run/slate/Xauthority add :0 . "$cookie"
+    chown slate:slate /run/slate/Xauthority
+    chmod 600 /run/slate/Xauthority
+    mkdir -p /media/slate-config
+    if mount -t vfat -o ro,nosuid,nodev,noexec /dev/vdb1 /media/slate-config; then
+        if [ -f /media/slate-config/bridge.json ]; then
+            cp /media/slate-config/bridge.json /etc/slate/bridge.json
+            chown slate:slate /etc/slate/bridge.json
+            chmod 600 /etc/slate/bridge.json
+        fi
+        umount /media/slate-config
+    fi
+    python3 /opt/slate/boot-report.py >> /dev/ttyS0 2>&1 &
+}

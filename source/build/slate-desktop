@@ -1,0 +1,8 @@
+#!/bin/sh
+cd "$HOME"
+export LANG=C.UTF-8
+xrandr -s 1024x768 2>/dev/null || true
+xset s off 2>/dev/null || true
+xset -dpms 2>/dev/null || true
+openbox &
+exec python3 /opt/slate/slate.py

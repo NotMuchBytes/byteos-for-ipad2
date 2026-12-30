@@ -1,0 +1,8 @@
+runtime/
+runtime-qemu/
+runtime-python/
+__pycache__/
+*.pyc
+*.qcow2
+*.zip
+*.exe
