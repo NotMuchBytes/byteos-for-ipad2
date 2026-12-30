@@ -1,5 +1,5 @@
 #!/sbin/openrc-run
-description="Slate touchscreen console"
+description="ByteOS touchscreen console"
 export XAUTHORITY=/run/slate/Xauthority
 supervisor="supervise-daemon"
 command="/usr/bin/xinit"

@@ -25,7 +25,7 @@ internal static class FileDrop
         Process server = null;
         try
         {
-            if (!File.Exists(python)) throw new IOException("Extract the entire Slate File Drop package first.");
+            if (!File.Exists(python)) throw new IOException("Extract the entire ByteOS File Drop package first.");
             server = Process.Start(new ProcessStartInfo(python, "inbox.py") {
                 WorkingDirectory = folder, UseShellExecute = false, CreateNoWindow = true,
                 RedirectStandardInput = true, RedirectStandardOutput = true
@@ -35,7 +35,7 @@ internal static class FileDrop
         }
         catch (Exception e)
         {
-            MessageBox.Show(e.Message, "Slate File Drop", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            MessageBox.Show(e.Message, "ByteOS File Drop", MessageBoxButtons.OK, MessageBoxIcon.Error);
         }
         finally
         {
@@ -65,7 +65,7 @@ internal static class FileDrop
     private static Form CreateWindow(Process server, string url, string[] initialFiles)
     {
         var form = new Form {
-            Text = "Slate File Drop", ClientSize = new Size(500, 286),
+            Text = "ByteOS File Drop", ClientSize = new Size(500, 286),
             StartPosition = FormStartPosition.CenterScreen, FormBorderStyle = FormBorderStyle.FixedDialog,
             MaximizeBox = false, AutoScaleMode = AutoScaleMode.Dpi,
             BackColor = Color.FromArgb(26, 21, 37), ForeColor = Color.White,
@@ -87,10 +87,10 @@ internal static class FileDrop
         };
         var address = new TextBox {
             Text = url, ReadOnly = true, Bounds = new Rectangle(16, 207, 468, 25),
-            AccessibleName = "Slate inbox address"
+            AccessibleName = "ByteOS inbox address"
         };
         var instructions = new Label {
-            Text = "In Slate, open Files or visit this address in Firefox. Refresh the inbox to see new files.",
+            Text = "In ByteOS, open Files or visit this address in Firefox. Refresh the inbox to see new files.",
             Bounds = new Rectangle(16, 240, 468, 40)
         };
         form.Controls.AddRange(new Control[] { drop, choose, copy, status, address, instructions });
@@ -104,7 +104,7 @@ internal static class FileDrop
                 var reply = ReadReply(server);
                 var skipped = (IList)reply["skipped"];
                 status.Text = reply["total"] + " file(s) waiting. " + (skipped.Count == 0
-                    ? "Refresh Slate Files to see them." : "Folders and unavailable files were skipped.");
+                    ? "Refresh ByteOS Files to see them." : "Folders and unavailable files were skipped.");
             }
             catch (Exception e) { status.Text = e.Message; }
         };
@@ -120,7 +120,7 @@ internal static class FileDrop
             };
         }
         choose.Click += (sender, e) => {
-            using (var dialog = new OpenFileDialog { Multiselect = true, Title = "Choose files for Slate" })
+            using (var dialog = new OpenFileDialog { Multiselect = true, Title = "Choose files for ByteOS" })
                 if (dialog.ShowDialog(form) == DialogResult.OK) addFiles(dialog.FileNames);
         };
         copy.Click += (sender, e) => {

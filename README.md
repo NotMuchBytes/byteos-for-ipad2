@@ -1,29 +1,17 @@
-# Slate OS 0.3.0
+# ByteOS for iPad 2
 
-Slate is an Alpine Linux touchscreen launcher for an x86-64 QEMU VM. It has a Windows 8-inspired Start screen, web shortcuts, Windows PC monitoring, and two offline games, Courier and Pulse.
+ByteOS 0.4.0 is an Alpine Linux tablet-interface prototype for QEMU on Windows. The guest uses 512 MiB RAM, two virtual CPUs, a 1024 × 768 display and an 8 GiB dynamic QCOW2 disk. A native Apple A5 port remains future work.
 
-## Run on Windows
+## Run
 
-1. Extract the Slate OS 0.3.0 VM bundle into a writable folder.
-2. Double-click `Start-Slate.cmd`. The VM boots directly into Slate without a login.
-3. Use **Settings → Shut down** to close the guest cleanly.
+Download the ByteOS v0.4.0 Windows VM ZIP from [GitHub Releases](https://github.com/NotMuchBytes/byteos-for-ipad2/releases), extract everything, and double-click **Start-ByteOS.cmd**. The guest boots directly into ByteOS. Use **Quick settings → Shut down** before moving the disk. **Start-ByteOS-Software.cmd** forces software emulation.
 
-The bundle includes portable QEMU and Python. The VM defaults to 512 MiB RAM, two virtual CPUs, a 1024 × 768 display, and an 8 GiB dynamically allocated QCOW2 disk.
+- The teal Start screen has vivid tiles, official website favicons, original system icons, a clock, and touch press feedback. The color, grouping and flat icon treatment draw on Microsoft's documentation. [The Windows 8 Start screen](https://news.microsoft.com/download/presskits/windows/docs/Win8PG.pdf#page=9) · [Microsoft's tile design guidance](https://learn.microsoft.com/en-us/windows/win32/shell/desktop-app-tiles-on-the-start-screen)
+- **Home**, **Apps**, and **Keyboard** stay in the system bar. The keyboard detects editable focus in apps that expose AT-SPI, including Firefox. The manual Keyboard button remains available for other apps.
+- **Quick settings** has guest volume, mute, network status and power. Brightness uses output gamma and is available only when the display backend supports it.
+- **Files** can open, copy, move, rename and send items to Trash. **PC inbox** preserves Windows File Drop. See [file transfer](FILE-DROP.md).
+- **PC monitor** shows Windows CPU, RAM, storage and supported GPU readings. Media shortcuts, macros and Remote Desktop are opt-in. See [Windows companion](HOST-COMPANION.md).
 
-## Copy files from Windows
+Windows QEMU sends virtual Intel HD Audio to DirectSound. PulseAudio starts on demand for Firefox and the guest mixer. At 512 MiB, heavy pages, several tabs, and video may use swap. Lower-resolution video is more practical without guest hardware video decoding. See [validation](VALIDATION.md).
 
-1. Run `Start-File-Drop.cmd` and drag individual files onto the green drop area.
-2. In Slate, tap **Files**, refresh the inbox, and tap a filename to download it through Firefox.
-3. Close File Drop after the downloads finish. Downloaded copies stay in the guest.
-
-The inbox uses Windows loopback through QEMU. The drop window shares only files you select while it is open.
-
-## What was tested
-
-The updated disk booted through the Windows launcher with the default hardware settings. All 18 existing tests passed. Firefox downloaded a sample file from Windows using the Files tile, and `qemu-img check` reported no errors. Heavy websites can be slow at 512 MiB. Audio is not configured.
-
-## Physical iPad 2
-
-A hardware port is pending. The x86-64 QEMU image cannot boot on the iPad 2's Apple A5 chip. For a tablet still running iOS, USB File Sharing can transfer files into a compatible installed app if Windows recognizes the device. [Apple's USB File Sharing guide](https://support.apple.com/en-gb/120403)
-
-This handoff describes the release. The VM disk, runtime binaries, and local inbox credentials are not included in this document.
+The reusable guest and host source is in [source/](source/) and [file-drop/](file-drop/). See [native iPad requirements](IPAD-PORT.md), [changelog](source/CHANGELOG.md), and [third-party notices](THIRD-PARTY.md).

@@ -36,7 +36,7 @@ def main():
             try:
                 server, config = start_monitor()
             except OSError as error:
-                messagebox.showwarning("Slate monitoring unavailable",
+                messagebox.showwarning("ByteOS monitoring unavailable",
                                        f"Slate will still open. PC monitoring could not start:\n{error}", parent=root)
         Slate(root, config, windowed=not args.fullscreen, desktop=True)
         root.deiconify()

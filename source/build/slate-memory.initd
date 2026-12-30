@@ -1,5 +1,5 @@
 #!/sbin/openrc-run
-description="Small compressed-RAM swap for Slate"
+description="Small compressed-RAM swap for ByteOS"
 depend() { need localmount; before slate; }
 start() {
     ebegin "Preparing compressed RAM swap"

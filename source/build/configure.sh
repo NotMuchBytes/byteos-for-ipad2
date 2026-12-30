@@ -3,7 +3,9 @@
 set -eux
 apk add --no-cache python3 python3-tkinter font-dejavu openbox \
     xorg-server xf86-video-vesa xf86-input-libinput xinit xrandr xset xauth \
-    eudev firefox-esr doas ca-certificates
+    eudev firefox-esr doas ca-certificates dbus at-spi2-core py3-gobject3 py3-gobject3-atspi \
+    xdotool xprop xwininfo xterm alsa-utils pulseaudio pulseaudio-alsa pulseaudio-utils \
+    ffmpeg-libavcodec freerdp
 id slate >/dev/null 2>&1 || adduser -D -s /bin/sh slate
 passwd -l root || true
 passwd -l slate || true
@@ -12,6 +14,8 @@ mkdir -p /opt/slate /etc/slate /usr/local/bin /usr/local/sbin /usr/src/slate \
     /etc/X11/xorg.conf.d /etc/firefox/policies /home/slate/.mozilla/firefox/slate.default
 cp -R /tmp/slate-build/. /usr/src/slate/
 cp /tmp/slate-build/guest/*.py /opt/slate/
+mkdir -p /opt/slate/site-icons
+cp /tmp/slate-build/guest/site-icons/*.png /opt/slate/site-icons/
 cp /tmp/slate-build/build/slate.initd /etc/init.d/slate
 cp /tmp/slate-build/build/slate-session /usr/local/bin/slate-session
 cp /tmp/slate-build/build/slate-desktop /usr/local/bin/slate-desktop
@@ -72,6 +76,7 @@ user_pref("browser.newtabpage.activity-stream.feeds.section.topstories", false);
 user_pref("browser.newtabpage.activity-stream.showSponsored", false);
 user_pref("media.autoplay.default", 5);
 user_pref("gfx.webrender.software", true);
+user_pref("accessibility.force_disabled", -1);
 EOF
 cat > /etc/firefox/policies/policies.json <<'EOF'
 {"policies":{"DisableTelemetry":true,"DisableFirefoxStudies":true,"DontCheckDefaultBrowser":true,"OverrideFirstRunPage":"","OverridePostUpdatePage":""}}
@@ -106,7 +111,7 @@ chown slate:slate /etc/slate/bridge.json
 chmod 600 /etc/slate/bridge.json
 mkdir -p /etc/conf.d
 printf 'rc_parallel="YES"\n' >> /etc/rc.conf
-echo 'slate-vm 0.2.0' > /etc/slate/version
+echo 'ByteOS 0.4.0' > /etc/slate/version
 apk list --installed > /usr/src/slate/INSTALLED-PACKAGES.txt
 rm -rf /tmp/slate-build /var/cache/apk/*
 echo SLATE_CONFIGURED

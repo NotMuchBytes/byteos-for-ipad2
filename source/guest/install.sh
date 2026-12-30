@@ -21,6 +21,10 @@ for group in video input; do
 done
 mkdir -p /opt/slate /etc/slate /usr/local/bin
 cp "$SOURCE/slate.py" "$SOURCE/games.py" "$SOURCE/bridge.py" /opt/slate/
+cp "$SOURCE/tile_icons.py" /opt/slate/
+if [ -d "$SOURCE/site-icons" ]; then
+    cp -R "$SOURCE/site-icons" /opt/slate/
+fi
 chmod 644 /opt/slate/*.py
 if [ -f "$SOURCE/bridge.json" ]; then
     cp "$SOURCE/bridge.json" /etc/slate/bridge.json

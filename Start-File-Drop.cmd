@@ -1,2 +1,2 @@
 @echo off
-start "" "%~dp0file-drop\Slate-File-Drop.exe"
+start "" "%~dp0file-drop\ByteOS-File-Drop.exe"

@@ -9,11 +9,14 @@ import shutil
 import sys
 import time
 import webbrowser
+from threading import Lock
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "guest"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 from bridge import APPS
+from windows_controls import Sensors, macros_from, perform
 
 def cpu_ticks():
     if os.name == "nt":
@@ -58,7 +61,8 @@ def stats():
             "disk_used_gib": round(disk.used/gib,2), "disk_total_gib": round(disk.total/gib,2),
             "timestamp": time.time()}
 
-def make_handler(token, allow_open=False):
+def make_handler(token, allow_open=False, controls=None, sensors=None):
+    action_lock = Lock()
     class Handler(BaseHTTPRequestHandler):
         def log_message(self, *args):
             pass  # avoid leaking request information
@@ -79,12 +83,39 @@ def make_handler(token, allow_open=False):
             if self.path != "/stats":
                 return self.reply(404, {"error":"Unknown endpoint"})
             try:
-                return self.reply(200, stats())
+                metrics = stats()
+                if sensors:
+                    metrics.update(sensors.snapshot())
+                if controls:
+                    metrics["actions"] = {key: item["label"] for key, item in controls.items()
+                                          if allow_open or not any(step.startswith("web:") for step in item["steps"])}
+                return self.reply(200, metrics)
             except (OSError, ValueError, KeyError):
                 return self.reply(503, {"error":"Metrics unavailable"})
         def do_POST(self):
             if not self.authorized():
                 return self.reply(401, {"error":"Unauthorized"})
+            if self.path == "/action":
+                if not controls:
+                    return self.reply(403, {"error": "Host controls disabled"})
+                self.connection.settimeout(2)
+                try:
+                    count = int(self.headers.get("Content-Length", "0"))
+                    if not 0 < count <= 256:
+                        raise ValueError()
+                    body = json.loads(self.rfile.read(count))
+                    action = controls[body["action"]]
+                except (TypeError, OSError, ValueError, KeyError):
+                    return self.reply(400, {"error": "Unknown action"})
+                if not action_lock.acquire(blocking=False):
+                    return self.reply(409, {"error": "Another host action is in progress"})
+                try:
+                    ok = perform(action["steps"], allow_open)
+                except (OSError, webbrowser.Error):
+                    return self.reply(503, {"error": "Windows action unavailable"})
+                finally:
+                    action_lock.release()
+                return self.reply(200 if ok else 403, {"performed": ok})
             if self.path != "/open":
                 return self.reply(404, {"error":"Unknown endpoint"})
             if not allow_open:
@@ -114,11 +145,17 @@ def main():
     p.add_argument("--config", required=True, type=Path)
     p.add_argument("--port", type=int, default=8765)
     p.add_argument("--allow-open", action="store_true")
+    p.add_argument("--allow-controls", action="store_true")
+    p.add_argument("--options", type=Path)
     args = p.parse_args()
     token = json.loads(args.config.read_text(encoding="utf-8-sig"))["token"]
     if not isinstance(token,str) or len(token)<32:
         p.error("Pairing token must be at least 32 characters")
-    with ThreadingHTTPServer(("127.0.0.1", args.port), make_handler(token, args.allow_open)) as server:
+    options = json.loads(args.options.read_text(encoding="utf-8-sig")) if args.options and args.options.is_file() else {}
+    controls = macros_from(options) if args.allow_controls else None
+    telemetry = Path(options["telemetry_file"]) if options.get("telemetry_file") else None
+    with ThreadingHTTPServer(("127.0.0.1", args.port),
+                             make_handler(token, args.allow_open, controls, Sensors(telemetry))) as server:
         print("PC companion listening on loopback only", flush=True)
         server.serve_forever()
 

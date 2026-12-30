@@ -6,3 +6,6 @@ __pycache__/
 *.qcow2
 *.zip
 *.exe
+byteos-host.json
+byteos-telemetry.json
+*.pending

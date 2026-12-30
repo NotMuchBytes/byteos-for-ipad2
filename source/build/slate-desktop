@@ -1,8 +1,11 @@
 #!/bin/sh
 cd "$HOME"
 export LANG=C.UTF-8
+export XDG_RUNTIME_DIR=/run/slate
+export GTK_A11Y=1 ACCESSIBILITY_ENABLED=1
+export MOZ_ENABLE_WAYLAND=0
 xrandr -s 1024x768 2>/dev/null || true
 xset s off 2>/dev/null || true
 xset -dpms 2>/dev/null || true
 openbox &
-exec python3 /opt/slate/slate.py
+exec dbus-run-session -- python3 /opt/slate/slate.py

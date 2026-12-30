@@ -1,0 +1,7 @@
+{
+  "telemetry_file": "byteos-telemetry.json",
+  "macros": {
+    "music_down": { "label": "Lower volume twice", "steps": ["volume_down", "volume_down"] },
+    "open_school": { "label": "Open school on PC", "steps": ["web:school"] }
+  }
+}

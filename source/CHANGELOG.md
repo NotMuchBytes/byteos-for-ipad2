@@ -1,6 +1,14 @@
 # Changes
 
-## 0.3.0 — Slate Start and File Drop
+## 0.4.0 — ByteOS tablet controls
+
+- Teal Start screen, vivid tiles, first-party site logos, original system icons and short press feedback.
+- Home, app switching, on-screen keyboard, network status, brightness where supported, audio and power controls.
+- Windows DirectSound output and on-demand guest PulseAudio.
+- File manager with copy, move, rename and Trash, plus the existing PC inbox.
+- Expanded Windows monitoring, opt-in media and macros, and a certificate-pinned FreeRDP client.
+
+## 0.3.0 — ByteOS Start and File Drop
 
 - Added an original Start screen with flat tiles, a live date tile, keyboard navigation and direct game shortcuts.
 - Added a Files tile and a portable Windows file drop window. The guest browser saves selected files through a local inbox.
@@ -8,7 +16,7 @@
 ## 0.2.0 — Preinstalled Alpine virtual machine
 
 - Added reproducible Alpine provisioning, automatic ordinary-user graphical startup, fixed 1024 × 768 VGA mode, compressed RAM swap and guest power controls.
-- Installed Firefox ESR with an explicitly selected Slate profile and conservative memory preferences.
+- Installed Firefox ESR with an explicitly selected ByteOS profile and conservative memory preferences.
 - Added a portable Windows VM launcher, bundled QEMU/Python runtime, automatic PC pairing and instance locking.
 - Corrected font sizing to use layout pixels and reduced idle polling frequency.
 - Added cold-boot, resource, browser, game, networking and disk-integrity validation for the prebuilt image.

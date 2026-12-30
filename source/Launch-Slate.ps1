@@ -37,7 +37,8 @@ if (-not (Test-Path 'runtime\bridge.json')) {
     $token = [BitConverter]::ToString($bytes).Replace('-','').ToLowerInvariant()
     @{ base = 'http://10.0.2.2:8765'; token = $token } | ConvertTo-Json | Set-Content -Encoding ASCII 'runtime\bridge.json'
 }
-Copy-Item 'guest\slate.py','guest\games.py','guest\bridge.py','guest\install.sh' -Destination 'runtime\share' -Force
+Copy-Item 'guest\slate.py','guest\games.py','guest\bridge.py','guest\tile_icons.py','guest\install.sh' -Destination 'runtime\share' -Force
+Copy-Item 'guest\site-icons' -Destination 'runtime\share' -Recurse -Force
 Copy-Item 'runtime\bridge.json' 'runtime\share\bridge.json' -Force
 if (-not (Test-Path 'runtime\slate.qcow2')) {
     & $qimg create -f qcow2 'runtime/slate.qcow2' 8G

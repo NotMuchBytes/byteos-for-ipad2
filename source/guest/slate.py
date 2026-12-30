@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Slate: a compact, original tiled touch shell for Alpine Linux."""
+"""ByteOS: a compact, original tiled touch shell for Alpine Linux."""
 import argparse
 import json
 import os
@@ -16,14 +16,15 @@ import webbrowser
 
 from bridge import APPS, Bridge
 from games import Courier, Pulse
+from tile_icons import tile_icon
 
 W, H = 1024, 768
-BG, PANEL = "#22162F", "#382746"
-WHITE, MUTED, ACCENT = "#FCF8FF", "#DDD1E9", "#A4F1DA"
-DIVIDER = "#523B61"
-TEAL, COBALT, VIOLET = "#08675A", "#275CBD", "#7144AA"
-CORAL, INK_BLUE, PLUM = "#A8314A", "#305178", "#713761"
-AMBER = "#865016"
+BG, PANEL = "#176C81", "#135466"
+TEXT, MUTED, ACCENT = "#FFFFFF", "#E1F5FA", "#B6FFDE"
+ON_TILE, DIVIDER = "#102A3D", "#69B1BC"
+TEAL, COBALT, VIOLET = "#55DFC0", "#69C9F7", "#CBABF6"
+CORAL, INK_BLUE, PLUM = "#FFA18D", "#92D9EB", "#EFACD8"
+AMBER = "#FFC96F"
 CONFIG = Path(os.environ.get("SLATE_CONFIG", "/etc/slate/bridge.json"))
 FILES_URL = re.compile(r"http://10\.0\.2\.2:8767/[a-f0-9]{32}/")
 
@@ -31,6 +32,7 @@ class Slate:
     def __init__(self, root, config, windowed=False, desktop=False):
         self.started_at=time.perf_counter()
         self.vm=os.environ.get("SLATE_VM")=="1"
+        self.tablet=None
         self.root=root
         self.bridge=Bridge(config.get("base","http://10.0.2.2:8765"),config.get("token",""))
         files_url=config.get("files_url", "")
@@ -50,7 +52,7 @@ class Slate:
         self.focus_index=None
         self.scale=1
         self.ox=self.oy=0
-        root.title("Slate | Touch console")
+        root.title("ByteOS | Touch console")
         root.configure(bg=BG)
         root.geometry("1024x768")
         if not windowed:
@@ -68,6 +70,9 @@ class Slate:
         root.bind("<Escape>",lambda e:self.go("home"))
         root.bind("<F11>",lambda e:root.attributes("-fullscreen",not root.attributes("-fullscreen")))
         self.loop()
+        if self.vm:
+            from tablet import Tablet
+            self.tablet=Tablet(self, config)
         if os.environ.get("SLATE_READY_FILE"):
             root.after_idle(self.report_ready)
     def report_ready(self):
@@ -86,28 +91,36 @@ class Slate:
     def rect(self,x,y,w,h,fill,outline=""):
         a,b=self.pos(x,y); d,e=self.pos(x+w,y+h)
         return self.c.create_rectangle(a,b,d,e,fill=fill,outline=outline,width=max(1,int(self.scale)))
-    def txt(self,x,y,s,size=20,color=WHITE,anchor="nw",bold=False,width=None):
+    def txt(self,x,y,s,size=20,color=TEXT,anchor="nw",bold=False,width=None):
         a,b=self.pos(x,y)
         props={"text":str(s),"anchor":anchor,"fill":color,"font":("DejaVu Sans",-max(8,int(size*self.scale)),"bold" if bold else "normal")}
         if width: props["width"]=int(width*self.scale)
         return self.c.create_text(a,b,**props)
-    def button(self,x,y,w,h,label,action,color=PANEL,ink=WHITE):
+    def button(self,x,y,w,h,label,action,color=PANEL,ink=None):
         self.rect(x,y,w,h,color)
-        self.txt(x+w/2,y+h/2,label,17,ink,"center",True)
+        self.txt(x+w/2,y+h/2,label,17,ink or (TEXT if color==PANEL else ON_TILE),"center",True)
         self.hits.append((x,y,w,h,action))
     def tile(self,x,y,w,h,label,sub,mark,color,action):
         self.rect(x,y,w,h,color)
-        self.txt(x+w/2,y+(h-40)/2,mark,43,WHITE,"center",True)
-        self.txt(x+14,y+h-(52 if sub else 34),label,16,WHITE,bold=True)
+        tile_icon(self,mark,x+w/2,y+(h-40)/2,ON_TILE)
+        self.txt(x+14,y+h-(52 if sub else 34),label,16,ON_TILE,bold=True)
         if sub:
-            self.txt(x+14,y+h-27,sub,13,WHITE)
+            self.txt(x+14,y+h-27,sub,13,ON_TILE)
         self.hits.append((x,y,w,h,action))
     def click(self,e):
         self.focus_index=None
         x,y=(e.x-self.ox)/self.scale,(e.y-self.oy)/self.scale
         for a,b,w,h,fn in reversed(self.hits):
             if a<=x<=a+w and b<=y<=b+h:
-                fn()
+                if getattr(self,"vm",False) and self.page=="home":
+                    a1,b1=self.pos(a+3,b+3); a2,b2=self.pos(a+w-3,b+h-3)
+                    highlight=self.c.create_rectangle(a1,b1,a2,b2,outline=ON_TILE,width=3)
+                    def follow():
+                        self.c.delete(highlight)
+                        fn()
+                    self.root.after(75,follow)
+                else:
+                    fn()
                 return
         self.draw()
     def move_focus(self,step):
@@ -195,9 +208,12 @@ class Slate:
         args=[browser]
         if getattr(self,"vm",False) and Path(browser).name in ("firefox","firefox-esr"):
             args.extend(("-P","slate"))
+            audio=shutil.which("pulseaudio")
+            if audio:
+                subprocess.Popen([audio,"--start","--exit-idle-time=30"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
         try:
             subprocess.Popen(args+[url],start_new_session=True)
-            self.status="Browser opening. Press Alt+Tab to return."
+            self.status="Browser opening. Use Home or Apps to return."
         except OSError:
             self.status="Couldn't open the guest browser."
     def open_files(self):
@@ -218,8 +234,8 @@ class Slate:
         self.c.delete("all"); self.hits=[]
         self.rect(0,0,W,H,BG)
         if self.page!="home":
-            self.txt(34,25,"Slate",33,WHITE)
-            self.txt(990,36,time.strftime("%H:%M"),20,WHITE,"ne")
+            self.txt(34,25,"ByteOS",33,TEXT)
+            self.txt(990,36,time.strftime("%H:%M"),20,TEXT,"ne")
             self.rect(34,84,956,1,DIVIDER)
             self.button(34,100,118,48,"‹  Start",lambda:self.go("home"))
         if self.page=="home": self.home()
@@ -229,21 +245,26 @@ class Slate:
         elif self.page=="courier": self.courier()
         elif self.page=="pulse": self.pulse()
         left,right=(52,972) if self.page=="home" else (34,990)
-        self.rect(left,701,right-left,1,DIVIDER)
-        browser_label={"desktop":"Windows browser", "host":"Windows browser", "guest":"Slate browser"}[self.mode]
-        self.txt(left,719,self.status or browser_label,13,MUTED,width=right-left)
+        self.rect(left,688,right-left,1,DIVIDER)
+        browser_label={"desktop":"Windows browser", "host":"Windows browser", "guest":"ByteOS browser"}[self.mode]
+        self.txt(left,701,self.status or browser_label,13,MUTED,width=right-left)
         if self.page=="home" and not self.status:
-            self.txt(right,719,"Tab to select  ·  Enter to open",13,MUTED,"ne")
+            self.txt(right,701,"Tab to select  ·  Enter to open",13,MUTED,"ne")
         focus=getattr(self,"focus_index",None)
         if focus is not None and focus<len(self.hits):
             x,y,w,h,_=self.hits[focus]
             a,b=self.pos(x+3,y+3); c,d=self.pos(x+w-3,y+h-3)
-            self.c.create_rectangle(a,b,c,d,outline=WHITE,width=max(2,int(2*self.scale)))
+            self.c.create_rectangle(a,b,c,d,outline=ON_TILE if self.page=="home" else TEXT,width=max(2,int(2*self.scale)))
         self.last_draw_ms=(time.perf_counter()-draw_started)*1000
     def home(self):
-        self.txt(52,43,"Start",68,WHITE)
+        if hasattr(self.c,"create_polygon"):
+            for coords,color in [((0,768,460,768,1024,437,1024,318),"#1B7488"),
+                                ((318,768,620,768,1024,518,1024,464),"#237E90")]:
+                points=[v for x,y in zip(coords[::2],coords[1::2]) for v in self.pos(x,y)]
+                self.c.create_polygon(*points,fill=color,outline="")
+        self.txt(52,43,"Start",68,TEXT)
         self.rect(55,130,36,3,ACCENT)
-        self.txt(972,63,"Slate",29,WHITE,"ne",True)
+        self.txt(972,63,"ByteOS",29,TEXT,"ne",True)
         self.txt(972,105,time.strftime("%H:%M"),17,MUTED,"ne")
         self.txt(52,162,"Web & school",18,MUTED,bold=True)
         self.txt(544,162,"System & play",18,MUTED,bold=True)
@@ -253,11 +274,11 @@ class Slate:
         wide=2*edge+gap
         first_row=202
         entries=(
-            (0,0,wide,"chat","AI",TEAL),
-            (2,0,edge,"search","↗",INK_BLUE),
-            (0,1,wide,"video","▶",CORAL),
-            (2,1,edge,"school","ED",COBALT),
-            (0,2,edge,"market","OS",AMBER),
+            (0,0,wide,"chat","chat",TEAL),
+            (2,0,edge,"search","search",INK_BLUE),
+            (0,1,wide,"video","video",CORAL),
+            (2,1,edge,"school","school",COBALT),
+            (0,2,edge,"market","market",AMBER),
         )
         for col,row,width,app,mark,color in entries:
             self.tile(52+col*pitch,first_row+row*pitch,width,edge,
@@ -266,25 +287,27 @@ class Slate:
         left,top=52+pitch,first_row+2*pitch
         today=time.localtime()
         self.rect(left,top,wide,edge,PLUM)
-        self.txt(left+17,top+5,str(today.tm_mday),67,WHITE)
-        self.txt(left+116,top+32,time.strftime("%A",today),19,WHITE,bold=True)
-        self.txt(left+116,top+61,time.strftime("%B %Y",today),16,WHITE)
-        self.txt(left+15,top+105,"Today",15,WHITE)
+        self.txt(left+17,top+5,str(today.tm_mday),67,ON_TILE)
+        self.txt(left+116,top+32,time.strftime("%A",today),19,ON_TILE,bold=True)
+        self.txt(left+116,top+61,time.strftime("%B %Y",today),16,ON_TILE)
+        self.txt(left+15,top+105,"Today",15,ON_TILE)
 
         monitor_note="CPU · memory · disk"
         if self.metrics:
             monitor_note=f"CPU {self.metrics['cpu_percent']}%  ·  RAM {self.metrics['ram_used_gib']} GiB"
-        self.tile(544,first_row,edge,edge,"Settings","","⚙",INK_BLUE,lambda:self.go("settings"))
-        self.tile(544+pitch,first_row,wide,edge,"PC monitor",monitor_note,"▥",TEAL,lambda:self.go("monitor"))
-        self.tile(544,first_row+pitch,wide,edge,"Arcade","Offline games","✦",VIOLET,lambda:self.go("games"))
-        self.tile(544+2*pitch,first_row+pitch,edge,edge,"Files","","⇩",COBALT,self.open_files)
-        self.tile(544,first_row+2*pitch,edge,edge,"Courier","","▦",CORAL,lambda:self.start_game("courier"))
-        self.tile(544+pitch,first_row+2*pitch,edge,edge,"Pulse","","●",PLUM,lambda:self.start_game("pulse"))
+        self.tile(544,first_row,edge,edge,"Settings","","settings",INK_BLUE,lambda:self.go("settings"))
+        self.tile(544+pitch,first_row,wide,edge,"PC monitor",monitor_note,"monitor",TEAL,lambda:self.go("monitor"))
+        self.tile(544,first_row+pitch,wide,edge,"Arcade","Offline games","arcade",VIOLET,lambda:self.go("games"))
+        tablet=getattr(self,"tablet",None)
+        self.tile(544+2*pitch,first_row+pitch,edge,edge,"Files","","files",COBALT,
+                  tablet.show_files if tablet else self.open_files)
+        self.tile(544,first_row+2*pitch,edge,edge,"Courier","","courier",CORAL,lambda:self.start_game("courier"))
+        self.tile(544+pitch,first_row+2*pitch,edge,edge,"Pulse","","pulse",PLUM,lambda:self.start_game("pulse"))
     def monitor(self):
-        self.txt(174,101,"PC monitor",30,WHITE,bold=True)
+        self.txt(174,101,"PC monitor",30,TEXT,bold=True)
         self.button(822,104,168,45,"Refresh",self.refresh)
         if not self.metrics:
-            self.txt(34,185,"Waiting for PC data" if self.busy else "PC not connected",24,WHITE,bold=True)
+            self.txt(34,185,"Waiting for PC data" if self.busy else "PC not connected",24,TEXT,bold=True)
             help_text=("Reopen Preview-Slate.cmd to start PC monitoring automatically."
                        if self.desktop else "Start the Windows launcher with the companion enabled.\nThe guest connects to the QEMU host alias using its pairing token.")
             self.txt(34,234,help_text,17,MUTED)
@@ -298,32 +321,38 @@ class Slate:
             x=34+i*322
             self.rect(x,222,310,230,PANEL)
             self.txt(x+20,245,label,17,MUTED,bold=True)
-            self.txt(x+20,291,str(val)+suffix,31,WHITE,bold=True)
+            self.txt(x+20,291,str(val)+suffix,31,TEXT,bold=True)
             self.rect(x+20,382,270,14,"#344951")
             self.rect(x+20,382,270*max(0,min(1,val/max(total,0.01))),14,ACCENT)
             self.txt(x+20,408,("of "+str(total)+suffix) if i else "Utilization",13,MUTED)
         age=max(0,int(time.time()-m["timestamp"]))
         self.txt(34,480,"Last update: "+str(age)+" seconds ago",16,MUTED)
-        self.txt(34,520,"Read-only monitoring. No shutdown or remote command execution.",15,MUTED)
+        def value(key, unit):
+            number=m.get(key)
+            return f"{number}{unit}" if number is not None else "unavailable"
+        self.txt(34,519,f"GPU {value('gpu_percent','%')}   ·   GPU temp {value('gpu_temp_c',' °C')}   ·   CPU temp {value('cpu_temp_c',' °C')}",15,MUTED)
+        self.txt(34,553,f"VRAM {value('vram_used_mib',' MiB')} / {value('vram_total_mib',' MiB')}   ·   FPS {value('fps','')}",15,MUTED)
+        if m.get("actions") and getattr(self,"tablet",None):
+            self.button(34,601,224,52,"Host controls",lambda:self.tablet.host_controls(m["actions"]))
     def refresh(self):
         if not self.busy:
             self.last_request=time.monotonic()
             self.task("stats",self.bridge.stats)
     def settings(self):
-        self.txt(174,101,"Settings",30,WHITE,bold=True)
-        self.txt(34,181,"Web apps",22,WHITE,bold=True)
+        self.txt(174,101,"Settings",30,TEXT,bold=True)
+        self.txt(34,181,"Web apps",22,TEXT,bold=True)
         if self.desktop:
             self.txt(34,218,"Websites open in your default Windows browser.",15,MUTED)
-            self.button(34,258,300,65,"Windows browser",lambda:self.set_mode("desktop"),"#24736f")
+            self.button(34,258,300,65,"Windows browser",lambda:self.set_mode("desktop"),TEAL)
             self.txt(34,345,"No browser installation inside a VM or manual pairing is needed for this preview.",15,MUTED)
         else:
             self.txt(34,218,"Choose where a website opens.",15,MUTED)
-            self.button(34,258,300,65,"Guest browser",lambda:self.set_mode("guest"),"#24736f" if self.mode=="guest" else PANEL)
-            self.button(346,258,300,65,"Windows PC browser",lambda:self.set_mode("host"),"#24736f" if self.mode=="host" else PANEL)
+            self.button(34,258,300,65,"Guest browser",lambda:self.set_mode("guest"),TEAL if self.mode=="guest" else PANEL)
+            self.button(346,258,300,65,"Windows PC browser",lambda:self.set_mode("host"),TEAL if self.mode=="host" else PANEL)
             browser_help=("Firefox ESR is installed. PC mode opens the site on Windows and requires\nthe optional AllowHostWeb launcher setting."
                           if getattr(self,"vm",False) else "Guest mode requires a separately installed browser. PC mode opens the site on Windows,\nnot inside the tablet screen, and requires the optional allow-host-web switch.")
             self.txt(34,345,browser_help,15,MUTED)
-        self.txt(34,430,"Local PC monitor" if self.desktop else "PC pairing",22,WHITE,bold=True)
+        self.txt(34,430,"Local PC monitor" if self.desktop else "PC pairing",22,TEXT,bold=True)
         self.txt(34,472,("Token configured" if self.bridge.token else "Token not configured")+"  •  "+self.bridge.base,16,MUTED)
         if getattr(self,"vm",False):
             self.button(34,532,210,56,"Shut down",lambda:self.power("poweroff"))
@@ -332,13 +361,13 @@ class Slate:
             self.button(34,532,210,56,"Exit session",self.root.destroy)
         self.txt(34,611,"F11 toggles fullscreen; Esc returns home. Arrow keys steer Courier.",14,MUTED)
     def arcade(self):
-        self.txt(174,101,"Arcade",30,WHITE,bold=True)
-        self.tile(34,190,468,235,"Courier","Collect parcels. Avoid collisions.","▦","#24736f",lambda:self.start_game("courier"))
-        self.tile(514,190,476,235,"Pulse","Tap the glowing panel in 30 seconds.","✦","#64528d",lambda:self.start_game("pulse"))
+        self.txt(174,101,"Arcade",30,TEXT,bold=True)
+        self.tile(34,190,468,235,"Courier","Collect parcels. Avoid collisions.","courier",TEAL,lambda:self.start_game("courier"))
+        self.tile(514,190,476,235,"Pulse","Tap the glowing panel in 30 seconds.","pulse",VIOLET,lambda:self.start_game("pulse"))
         self.txt(34,455,"Both games work offline. No ROMs, ads or downloads.",16,MUTED)
     def courier(self):
         g=self.game
-        self.txt(174,101,"Courier",30,WHITE,bold=True)
+        self.txt(174,101,"Courier",30,TEXT,bold=True)
         self.txt(990,112,"Score  "+str(g.score),20,ACCENT,"ne",True)
         x0,y0,s=34,172,36
         self.rect(x0,y0,18*s,13*s,"#24373f")
@@ -354,17 +383,17 @@ class Slate:
         self.button(737,500,242,58,"Restart",lambda:self.start_game("courier"))
         if g.over:
             self.rect(132,340,454,100,PANEL)
-            self.txt(359,390,"Run complete • "+str(g.score),22,WHITE,"center",True)
+            self.txt(359,390,"Run complete • "+str(g.score),22,TEXT,"center",True)
     def pulse(self):
         g=self.game
-        self.txt(174,101,"Pulse",30,WHITE,bold=True)
+        self.txt(174,101,"Pulse",30,TEXT,bold=True)
         self.txt(990,112,f"{g.left}s  /  Score {g.score}",20,ACCENT,"ne",True)
         for i in range(9):
             x=34+(i%3)*322; y=180+(i//3)*137
             self.button(x,y,310,125,"●" if i==g.target and g.left else "·",lambda i=i:self.tap(i),
-                        "#24736f" if i==g.target and g.left else PANEL)
+                        TEAL if i==g.target and g.left else PANEL)
         self.button(34,610,250,55,"Play again",lambda:self.start_game("pulse"))
-        if not g.left: self.txt(315,625,"Time's up! Score: "+str(g.score),22,WHITE,bold=True)
+        if not g.left: self.txt(315,625,"Time's up! Score: "+str(g.score),22,TEXT,bold=True)
     def loop(self):
         now=time.monotonic(); redraw=False
         while True:
@@ -374,6 +403,8 @@ class Slate:
             if kind=="stats":
                 self.metrics=result
                 self.status="PC unavailable: "+error if error else "PC connected"
+            elif kind=="pc-action":
+                self.status="Host action failed: "+error if error else "Windows action sent."
             else:
                 self.status="Browser request failed: "+error if error else "Windows browser launch requested."
             redraw=True

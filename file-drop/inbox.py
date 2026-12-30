@@ -1,4 +1,4 @@
-"""Serve files selected in the Windows drop window to Slate's local VM."""
+"""Serve files selected in the Windows drop window to ByteOS's local VM."""
 import base64
 from html import escape
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
@@ -86,9 +86,9 @@ class Handler(BaseHTTPRequestHandler):
         entries = "".join(f'<li><a href="file/{key}">{escape(path.name)}</a></li>'
                           for key, path in files)
         content = f'''<!doctype html><html lang="en"><meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1"><title>Slate Files</title>
-<style>body{{font:18px system-ui,sans-serif;background:#171322;color:#fff;margin:0}}main{{max-width:650px;margin:8vh auto;padding:24px}}a{{color:#fff;background:#346597;padding:14px;display:block;overflow-wrap:anywhere}}ul{{padding:0;list-style:none}}li{{margin:7px 0}}p{{line-height:1.5}}.refresh{{display:inline-block;background:#006f65}}</style>
-<main><h1>Slate Files</h1><p>Drop files into the Windows File Drop window, then tap Refresh. Tap a filename to download it.</p>
+<meta name="viewport" content="width=device-width,initial-scale=1"><title>ByteOS Files</title>
+<style>body{{font:18px system-ui,sans-serif;background:#ECF7FF;color:#122A47;margin:0}}main{{max-width:650px;margin:8vh auto;padding:24px}}a{{color:#fff;background:#346597;padding:14px;display:block;overflow-wrap:anywhere}}ul{{padding:0;list-style:none}}li{{margin:7px 0}}p{{line-height:1.5}}.refresh{{display:inline-block;background:#006f65}}</style>
+<main><h1>ByteOS Files</h1><p>Drop files into the Windows File Drop window, then tap Refresh. Tap a filename to download it.</p>
 <a class="refresh" href="./">Refresh</a>
 {f'<ul>{entries}</ul>' if entries else '<p>No files waiting.</p>'}</main></html>'''.encode("utf-8")
         self.headers_for("text/html; charset=utf-8", len(content))
