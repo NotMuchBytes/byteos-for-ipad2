@@ -21,7 +21,7 @@ for group in video input; do
 done
 mkdir -p /opt/slate /etc/slate /usr/local/bin
 cp "$SOURCE/slate.py" "$SOURCE/games.py" "$SOURCE/bridge.py" /opt/slate/
-cp "$SOURCE/tile_icons.py" /opt/slate/
+cp "$SOURCE/tile_icons.py" "$SOURCE/guest_browser.py" /opt/slate/
 if [ -d "$SOURCE/site-icons" ]; then
     cp -R "$SOURCE/site-icons" /opt/slate/
 fi

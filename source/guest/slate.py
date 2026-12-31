@@ -16,6 +16,7 @@ import webbrowser
 
 from bridge import APPS, Bridge
 from games import Courier, Pulse
+from guest_browser import GuestBrowser
 from tile_icons import tile_icon
 
 W, H = 1024, 768
@@ -34,6 +35,13 @@ class Slate:
         self.vm=os.environ.get("SLATE_VM")=="1"
         self.tablet=None
         self.root=root
+        self.browser = None
+        self.browser_warm_job = None
+        if self.vm and not desktop:
+            firefox = shutil.which("firefox") or shutil.which("firefox-esr")
+            xdotool = shutil.which("xdotool")
+            if firefox and xdotool:
+                self.browser = GuestBrowser(root, firefox, xdotool)
         self.bridge=Bridge(config.get("base","http://10.0.2.2:8765"),config.get("token",""))
         files_url=config.get("files_url", "")
         self.files_url=files_url if isinstance(files_url,str) and FILES_URL.fullmatch(files_url) else ""
@@ -73,6 +81,7 @@ class Slate:
         if self.vm:
             from tablet import Tablet
             self.tablet=Tablet(self, config)
+        self.queue_browser_warm()
         if os.environ.get("SLATE_READY_FILE"):
             root.after_idle(self.report_ready)
     def report_ready(self):
@@ -163,7 +172,28 @@ class Slate:
             self.metrics=None
             self.last_request=0
         self.draw()
+        if page == "home":
+            self.queue_browser_warm()
+
+    def queue_browser_warm(self):
+        browser = getattr(self, "browser", None)
+        if browser is not None and self.mode == "guest" and self.browser_warm_job is None:
+            self.browser_warm_job = self.root.after(2500, self.warm_browser)
+
+    def warm_browser(self):
+        self.browser_warm_job = None
+        if self.page == "home" and self.mode == "guest":
+            try:
+                self.browser.warm()
+            except OSError:
+                pass
+
     def start_game(self,name):
+        if getattr(self, "browser", None) is not None:
+            if self.browser_warm_job is not None:
+                self.root.after_cancel(self.browser_warm_job)
+                self.browser_warm_job = None
+            self.browser.close()
         self.page=name
         self.focus_index=None
         self.game=Courier() if name=="courier" else Pulse()
@@ -208,11 +238,15 @@ class Slate:
         args=[browser]
         if getattr(self,"vm",False) and Path(browser).name in ("firefox","firefox-esr"):
             args.extend(("-P","slate"))
+        try:
             audio=shutil.which("pulseaudio")
             if audio:
                 subprocess.Popen([audio,"--start","--exit-idle-time=30"],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
-        try:
-            subprocess.Popen(args+[url],start_new_session=True)
+            managed = getattr(self, "browser", None)
+            if managed is not None and browser == managed.command[0]:
+                managed.open(url)
+            else:
+                subprocess.Popen(args+[url],start_new_session=True)
             self.status="Browser opening. Use Home or Apps to return."
         except OSError:
             self.status="Couldn't open the guest browser."

@@ -1,5 +1,10 @@
 # Changes
 
+## Unreleased — Browser warm-up
+
+- Start preloads one blank guest Firefox window in the background. Web tiles reuse that session, and launching a game closes ByteOS's own Firefox session to free memory.
+- Browser warm-up is limited to the Alpine VM guest. Windows desktop preview and optional Windows browser links keep their existing behavior.
+
 ## 0.4.0 — ByteOS tablet controls
 
 - Teal Start screen, vivid tiles, first-party site logos, original system icons and short press feedback.
